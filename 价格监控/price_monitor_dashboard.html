@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>电视竞品价格监控</title>
-<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script src="plotly-2.35.2.min.js"></script>
+<script src="safe-dom.js"></script>
 <style>
 :root{--bg:#f6f8fb;--card:#fff;--text:#172033;--muted:#667085;--line:#e6eaf0;--green:#059669;--red:#dc2626}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--text)}
@@ -23,6 +24,8 @@ td{padding:10px;border-bottom:1px solid #eef1f5}.num{text-align:right;font-varia
 .channel{font-weight:650}.channel.unieuro{color:#1d4ed8}.channel.mediaworld{color:#e30613}
 .empty{padding:35px;text-align:center;color:var(--muted)}
 @media(max-width:800px){.kpis{grid-template-columns:1fr 1fr}.wrap{padding:12px}table{font-size:12px}}
+@media(max-width:760px){.wrap{padding-top:calc(clamp(64px,16.5vw,76px) + env(safe-area-inset-top,0px))}.header{flex-wrap:wrap;gap:8px}}
+@media(min-width:761px){.wrap{padding-top:24px}}
 </style>
 </head>
 <body>
@@ -55,7 +58,7 @@ let chartSize='43';
 let activeLegendGroup=null;
 const euro = v => typeof v === 'number' ? new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'}).format(v) : '/';
 const uniq = a => [...new Set(a)].sort();
-function fillSelect(id, values){ const s=$(id); s.innerHTML='<option value="All">全部</option>'+uniq(values).map(v=>'<option>'+v+'</option>').join(''); }
+function fillSelect(id, values){ const s=$(id); s.innerHTML='<option value="All">全部</option>'+uniq(values).map(v=>'<option>'+SafeDom.esc(v)+'</option>').join(''); }
 function filtered(){ return DATA.filter(r=>( $('size').value==='All'||r.size===$('size').value )&&( $('brand').value==='All'||r.brand===$('brand').value )&&( $('channel').value==='All'||r.channel===$('channel').value )); }
 function chartRows(rows){
   return rows.filter(r=>r.size===chartSize && typeof r.price==='number');
@@ -69,7 +72,7 @@ function renderChart(rows){
   rows.forEach(r=>{const key=r.brand+' · '+r.model+' · '+r.channel;(groups[key]??=[]).push(r)});
   const traces=Object.entries(groups).map(([name,arr])=>{
     const group=arr[0].brand+' · '+arr[0].channel;
-    return {name:arr[0].model,legendgroup:group,legendgrouptitle:{text:group},x:arr.map(r=>r.date),y:arr.map(r=>typeof r.price==='number'?r.price:null),type:'scatter',mode:'lines+markers',connectgaps:false,line:{width:2.2},marker:{size:7},hovertemplate:'<b>'+name+' · '+arr[0].channel+'</b><br>日期：%{x}<br>价格：%{y:.2f} €<extra></extra>'};
+    return {name:arr[0].model,legendgroup:group,legendgrouptitle:{text:SafeDom.esc(group)},x:arr.map(r=>r.date),y:arr.map(r=>typeof r.price==='number'?r.price:null),type:'scatter',mode:'lines+markers',connectgaps:false,line:{width:2.2},marker:{size:7},hovertemplate:'<b>'+SafeDom.esc(name)+' · '+SafeDom.esc(arr[0].channel)+'</b><br>日期：%{x}<br>价格：%{y:.2f} €<extra></extra>'};
   });
   Plotly.react('priceChart',traces,{margin:{l:65,r:25,t:15,b:65},paper_bgcolor:'#fff',plot_bgcolor:'#fff',hovermode:'closest',hoverdistance:8,spikedistance:-1,legend:{orientation:'h',y:-.2,x:0,font:{size:11},groupclick:'togglegroup'},xaxis:{type:'date',gridcolor:'#edf0f4',linecolor:'#cfd5de',tickformat:'%m-%d',automargin:true},yaxis:{title:'价格 (€)',gridcolor:'#edf0f4',zeroline:false,tickprefix:'€'},font:{family:'Inter,Segoe UI,Arial,sans-serif',color:'#344054'}},{responsive:true,displaylogo:false});
   const chart=document.getElementById('priceChart');
@@ -104,8 +107,8 @@ function render(){
   $('table').innerHTML='<table><thead><tr><th>尺寸</th><th>品牌</th><th>型号</th><th>渠道</th><th class="num">2026-09-10</th></tr></thead><tbody>'+rows.map(r=>{
     const missing=r.price==='/';
     const cls=missing?'missing':'';
-    const channelCls=r.channel.toLowerCase().replace('mediaworld','mediaworld').replace('unieuro','unieuro');
-    return '<tr><td>'+r.size+' 英寸</td><td><b>'+r.brand+'</b></td><td><b>'+r.model+'</b></td><td class="channel '+channelCls+'">'+r.channel+'</td><td class="num '+cls+'">'+(missing?'/':euro(r.price))+'</td></tr>';
+    const channelCls=SafeDom.esc(r.channel.toLowerCase().replace('mediaworld','mediaworld').replace('unieuro','unieuro'));
+    return '<tr><td>'+SafeDom.esc(r.size)+' 英寸</td><td><b>'+SafeDom.esc(r.brand)+'</b></td><td><b>'+SafeDom.esc(r.model)+'</b></td><td class="channel '+channelCls+'">'+SafeDom.esc(r.channel)+'</td><td class="num '+cls+'">'+(missing?'/':euro(r.price))+'</td></tr>';
   }).join('')+'</tbody></table>';
 }
 fillSelect('size',DATA.map(r=>r.size));
